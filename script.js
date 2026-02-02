@@ -61,28 +61,102 @@ window.addEventListener('scroll', () => {
 });
 
 // ===================================
-// Contact Form Handling
+// Contact Form Email Handler
 // ===================================
 const contactForm = document.getElementById('contactForm');
 
-contactForm.addEventListener('submit', (e) => {
-    e.preventDefault();
+if (contactForm) {
+    contactForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        // Get form values
+        const name = document.getElementById('name').value;
+        const phone = document.getElementById('phone').value;
+        const email = document.getElementById('email').value;
+        const message = document.getElementById('message').value;
+        
+        // Get submit button
+        const submitBtn = contactForm.querySelector('button[type="submit"]');
+        const originalBtnText = submitBtn.textContent;
+        
+        // Show loading state
+        submitBtn.textContent = 'Sending...';
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = '0.7';
+        
+        // Prepare form data
+        const formData = {
+            name: name,
+            phone: phone,
+            email: email,
+            message: message,
+            to: 'shah.diken@gmail.com',
+            subject: `Wholesale Inquiry from ${name}`
+        };
+        
+        try {
+            // Send to Web3Forms (free service) - replace YOUR_ACCESS_KEY with actual key from https://web3forms.com
+            const response = await fetch('https://api.web3forms.com/submit', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    access_key: 'YOUR_ACCESS_KEY_HERE', // Get free key from https://web3forms.com
+                    name: name,
+                    email: email,
+                    phone: phone,
+                    message: message,
+                    to: 'shah.diken@gmail.com',
+                    subject: `Wholesale Inquiry from ${name}`
+                })
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok) {
+                // Show success message
+                showMessage('success', 'Thank you for your enquiry! We will get back to you soon.');
+                contactForm.reset();
+            } else {
+                throw new Error('Failed to send');
+            }
+            
+        } catch (error) {
+            // Show error message
+            showMessage('error', 'Oops! Something went wrong. Please try again or contact us directly at shah.diken@gmail.com');
+        } finally {
+            // Reset button state
+            submitBtn.textContent = originalBtnText;
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = '1';
+        }
+    });
+}
+
+// Function to show messages
+function showMessage(type, text) {
+    // Remove any existing message
+    const existingMessage = document.querySelector('.form-message');
+    if (existingMessage) {
+        existingMessage.remove();
+    }
     
-    // Get form values
-    const name = document.getElementById('name').value;
-    const phone = document.getElementById('phone').value;
-    const email = document.getElementById('email').value;
-    const message = document.getElementById('message').value;
+    // Create message element
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `form-message form-message-${type}`;
+    messageDiv.textContent = text;
     
-    // Display a simple alert (In production, you'd send this to a backend)
-    alert(`Thank you, ${name}! Your message has been received.\n\nWe'll contact you soon at ${email} or ${phone}.`);
+    // Insert message before form
+    contactForm.parentNode.insertBefore(messageDiv, contactForm);
     
-    // Reset the form
-    contactForm.reset();
-    
-    // Log to console for demonstration
-    console.log('Form Submitted:', { name, phone, email, message });
-});
+    // Auto remove after 5 seconds
+    setTimeout(() => {
+        messageDiv.style.opacity = '0';
+        setTimeout(() => messageDiv.remove(), 300);
+    }, 5000);
+}
 
 // ===================================
 // Active Navigation Link Highlighting
@@ -145,3 +219,4 @@ document.addEventListener('DOMContentLoaded', () => {
         observer.observe(el);
     });
 });
+
