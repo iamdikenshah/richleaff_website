@@ -61,6 +61,65 @@ window.addEventListener('scroll', () => {
 });
 
 // ===================================
+// Button Ripple Effect
+// ===================================
+document.querySelectorAll('.btn-ripple').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+        const ripple = document.createElement('span');
+        ripple.classList.add('ripple');
+        const rect = this.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height);
+        ripple.style.width = ripple.style.height = size + 'px';
+        ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+        ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+        this.appendChild(ripple);
+        ripple.addEventListener('animationend', () => ripple.remove());
+    });
+});
+
+// ===================================
+// Animated Counter (Stats Section)
+// ===================================
+function animateCounter(el) {
+    const target = parseInt(el.getAttribute('data-target'));
+    const duration = 2000;
+    const start = 0;
+    const startTime = performance.now();
+
+    function update(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        // Ease-out cubic
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = Math.floor(eased * target);
+        if (progress < 1) {
+            requestAnimationFrame(update);
+        } else {
+            el.textContent = target;
+        }
+    }
+
+    requestAnimationFrame(update);
+}
+
+// Observer for counters — only animate once
+let statsAnimated = false;
+const statsSection = document.querySelector('.stats-section');
+if (statsSection) {
+    const statsObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting && !statsAnimated) {
+                statsAnimated = true;
+                document.querySelectorAll('.stat-number').forEach(num => {
+                    animateCounter(num);
+                });
+            }
+        });
+    }, { threshold: 0.3 });
+    statsObserver.observe(statsSection);
+}
+
+// ===================================
 // Contact Form Email Handler
 // ===================================
 const contactForm = document.getElementById('contactForm');
@@ -192,31 +251,39 @@ window.addEventListener('load', () => {
 });
 
 // ===================================
-// Animation on Scroll (Optional Enhancement)
+// Scroll Animations — Fade In + Stagger
 // ===================================
-const observerOptions = {
-    threshold: 0.1,
-    rootMargin: '0px 0px -100px 0px'
-};
-
-const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.style.opacity = '1';
-            entry.target.style.transform = 'translateY(0)';
-        }
-    });
-}, observerOptions);
-
-// Apply fade-in animation to cards
 document.addEventListener('DOMContentLoaded', () => {
-    const animatedElements = document.querySelectorAll('.product-card, .feature-card, .about-content, .contact-wrapper');
-    
-    animatedElements.forEach(el => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(20px)';
-        el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-        observer.observe(el);
+    // Elements that fade in individually
+    const fadeTargets = document.querySelectorAll('.about-content, .contact-wrapper, .cta-content');
+    fadeTargets.forEach(el => el.classList.add('fade-in-up'));
+
+    // Grid children with stagger effect
+    const staggerContainers = [
+        { selector: '.product-card', parent: '.products-grid' },
+        { selector: '.feature-card', parent: '.features-grid' },
+        { selector: '.testimonial-card', parent: '.testimonials-grid' },
+        { selector: '.stat-item', parent: '.stats-grid' }
+    ];
+
+    staggerContainers.forEach(({ selector }) => {
+        document.querySelectorAll(selector).forEach((el, i) => {
+            el.classList.add('fade-in-up', `stagger-${Math.min(i + 1, 6)}`);
+        });
     });
+
+    // Intersection Observer for triggering animations
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+            }
+        });
+    }, {
+        threshold: 0.1,
+        rootMargin: '0px 0px -80px 0px'
+    });
+
+    document.querySelectorAll('.fade-in-up').forEach(el => observer.observe(el));
 });
 
